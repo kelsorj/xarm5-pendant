@@ -1,0 +1,11 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Local-only settings and tool leftovers
+.claude/settings.local.json
+.playwright-mcp/
+.DS_Store

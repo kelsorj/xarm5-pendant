@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>xArm 5 Pendant</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231a1b19'/%3E%3Cpath d='M8 24V13l8-5 8 5' fill='none' stroke='%23ff6a1a' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='20' r='3' fill='%23e9e4d6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/static/vendor/three/three.module.js",
+        "three/addons/": "/static/vendor/three/addons/"
+      }
+    }
+  </script>
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body data-link="offline">
+
+<header class="bar">
+  <div class="brand" aria-label="xArm 5 Pendant">
+    <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M7 26V13l9-6 9 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="25" cy="21" r="3.2" fill="currentColor"/>
+    </svg>
+    <span class="brand__name">xArm&nbsp;5</span>
+    <span class="brand__sub">Pendant</span>
+  </div>
+
+  <form class="link" id="link-form" autocomplete="off">
+    <label class="link__label" for="ip">Arm address</label>
+    <input class="link__ip" id="ip" name="ip" inputmode="decimal" spellcheck="false" placeholder="192.168.0.10">
+    <button class="key" id="btn-connect" type="submit">Connect</button>
+    <button class="key key--quiet" id="btn-sim" type="button">Simulate</button>
+    <button class="key key--quiet" id="btn-disconnect" type="button" hidden>Disconnect</button>
+  </form>
+
+  <div class="status" id="status" role="status" aria-live="polite">
+    <span class="lamp" aria-hidden="true"></span>
+    <span class="status__text" id="status-text">Panel offline</span>
+    <span class="status__sub" id="status-sub"></span>
+  </div>
+</header>
+
+<main class="deck">
+
+  <section class="stage" aria-label="Arm view">
+    <div class="stage__canvas" id="viewport"></div>
+    <div class="stage__veil" id="veil"><span id="veil-text">Loading model</span></div>
+
+    <div class="stage__tag" id="source-tag">
+      <b id="tag-mode">No arm</b>
+      <span id="tag-detail">CAD&nbsp;· xArm5(XF1300)</span>
+    </div>
+
+    <div class="views" role="group" aria-label="Camera view">
+      <button class="chip" type="button" data-view="iso">Iso</button>
+      <button class="chip" type="button" data-view="front">Front</button>
+      <button class="chip" type="button" data-view="side">Side</button>
+      <button class="chip" type="button" data-view="top">Top</button>
+    </div>
+
+    <div class="notices">
+      <div class="alarm" id="alarm" role="alert" hidden>
+        <div class="alarm__stripe" aria-hidden="true"></div>
+        <div class="alarm__body">
+          <b id="alarm-title">Error</b>
+          <p id="alarm-text"></p>
+        </div>
+        <button class="key key--alarm" id="btn-clear-alarm" type="button">Clear error</button>
+      </div>
+      <p class="stage__note" id="pose-note" hidden>
+        <b>Pose not confirmed.</b> The arm’s reported joint angles and tool point disagree, which is normal while its
+        emergency stop is pressed in. The model here may not match the real arm.
+      </p>
+    </div>
+
+    <ol class="toasts" id="toasts" aria-live="polite"></ol>
+
+    <dl class="readout" aria-label="Tool position">
+      <div class="readout__head"><dt>Tool point</dt><dd id="tcp-frame">base frame · mm / deg</dd></div>
+      <div class="readout__cell" data-axis="x"><dt>X</dt><dd id="tcp-x">—</dd></div>
+      <div class="readout__cell" data-axis="y"><dt>Y</dt><dd id="tcp-y">—</dd></div>
+      <div class="readout__cell" data-axis="z"><dt>Z</dt><dd id="tcp-z">—</dd></div>
+      <div class="readout__cell"><dt>Roll</dt><dd id="tcp-roll">—</dd></div>
+      <div class="readout__cell"><dt>Pitch</dt><dd id="tcp-pitch">—</dd></div>
+      <div class="readout__cell"><dt>Yaw</dt><dd id="tcp-yaw">—</dd></div>
+    </dl>
+  </section>
+
+  <aside class="controls" aria-label="Controls">
+
+    <section class="estop">
+      <button class="estop__button" id="btn-stop" type="button" aria-label="Stop the arm now">
+        <span class="estop__cap">Stop</span>
+      </button>
+      <div class="estop__note">
+        <b>Stops the arm at once</b>
+        <span>Also <kbd>Space</kbd> or <kbd>Esc</kbd>, anywhere on this page. Not the gripper.</span>
+      </div>
+    </section>
+
+    <section class="panel" style="--i:0">
+      <h2 class="panel__title"><i aria-hidden="true">01</i>Power</h2>
+      <div class="row row--keys">
+        <button class="key key--go" id="btn-enable" type="button">Enable</button>
+        <button class="key" id="btn-disable" type="button">Disable</button>
+        <button class="key" id="btn-clear" type="button">Clear error</button>
+      </div>
+      <p class="hint" id="power-hint"></p>
+    </section>
+
+    <section class="panel" id="panel-move" data-motion style="--i:1">
+      <h2 class="panel__title"><i aria-hidden="true">02</i>Move
+        <span class="steps" role="radiogroup" aria-label="How to move" id="move-mode">
+          <button class="chip" type="button" role="radio" data-mode="joints">Joints</button>
+          <button class="chip" type="button" role="radio" data-mode="line">Straight line</button>
+        </span>
+      </h2>
+
+      <div class="mode" id="mode-joints">
+        <div class="dial dial--steps">
+          <label for="speed-joint">Speed</label>
+          <input id="speed-joint" type="range" min="1" max="60" step="1" value="20">
+          <output id="speed-joint-out" for="speed-joint">20</output><span class="unit">°/s</span>
+          <span class="steps" role="radiogroup" aria-label="Joint jog step" id="steps-joint">
+            <button class="chip" type="button" role="radio" data-step="1">1°</button>
+            <button class="chip" type="button" role="radio" data-step="5">5°</button>
+            <button class="chip" type="button" role="radio" data-step="10">10°</button>
+          </span>
+        </div>
+        <div class="joints" id="joints"></div>
+        <div class="row row--keys">
+          <button class="key key--signal" id="btn-move" type="button">Move to target</button>
+          <button class="key" id="btn-reset" type="button">Reset</button>
+          <button class="key key--jog key--wide" id="btn-home" type="button">Home</button>
+        </div>
+        <p class="hint" id="joints-hint"></p>
+      </div>
+
+      <div class="mode" id="mode-line" hidden>
+        <div class="dial dial--steps">
+          <label for="speed-linear">Speed</label>
+          <input id="speed-linear" type="range" min="1" max="200" step="1" value="50">
+          <output id="speed-linear-out" for="speed-linear">50</output><span class="unit">mm/s</span>
+          <span class="steps" role="radiogroup" aria-label="Straight-line jog step" id="steps-linear">
+            <button class="chip" type="button" role="radio" data-step="1">1</button>
+            <button class="chip" type="button" role="radio" data-step="5">5</button>
+            <button class="chip" type="button" role="radio" data-step="10">10</button>
+            <button class="chip" type="button" role="radio" data-step="50">50<small>mm</small></button>
+          </span>
+        </div>
+        <div class="pad">
+          <div class="pad__cross" role="group" aria-label="Jog in X and Y">
+            <button class="key key--jog" type="button" data-cart="dy" data-sign="1" data-axis="y" style="grid-area:n">Y+</button>
+            <button class="key key--jog" type="button" data-cart="dx" data-sign="-1" data-axis="x" style="grid-area:w">X−</button>
+            <span class="pad__hub" aria-hidden="true"></span>
+            <button class="key key--jog" type="button" data-cart="dx" data-sign="1" data-axis="x" style="grid-area:e">X+</button>
+            <button class="key key--jog" type="button" data-cart="dy" data-sign="-1" data-axis="y" style="grid-area:s">Y−</button>
+          </div>
+          <div class="pad__col" role="group" aria-label="Jog in Z">
+            <button class="key key--jog" type="button" data-cart="dz" data-sign="1" data-axis="z">Z+</button>
+            <button class="key key--jog" type="button" data-cart="dz" data-sign="-1" data-axis="z">Z−</button>
+          </div>
+          <div class="pad__col" role="group" aria-label="Turn the tool">
+            <button class="key key--jog" type="button" data-cart="dyaw" data-sign="1">Yaw+</button>
+            <button class="key key--jog" type="button" data-cart="dyaw" data-sign="-1">Yaw−</button>
+            <span class="steps steps--stack" role="radiogroup" aria-label="Yaw jog step" id="steps-yaw">
+              <button class="chip" type="button" role="radio" data-step="1">1°</button>
+              <button class="chip" type="button" role="radio" data-step="5">5°</button>
+              <button class="chip" type="button" role="radio" data-step="15">15°</button>
+            </span>
+          </div>
+        </div>
+        <div class="notice" id="level-notice" hidden>
+          <p>The wrist isn’t level. This arm can only travel in straight lines with the flange horizontal.</p>
+          <button class="key key--jog key--wide" id="btn-level" type="button">Level wrist</button>
+        </div>
+        <p class="hint" id="line-hint">X, Y and Z are the coloured axes drawn on the floor of the 3D view.
+          Yaw turns go at the Joints speed.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-gripper" style="--i:2">
+      <h2 class="panel__title"><i aria-hidden="true">03</i>BIO gripper
+        <span class="badge" id="gripper-badge">—</span>
+      </h2>
+      <div class="row row--keys">
+        <button class="key" id="btn-grip-enable" type="button">Enable</button>
+        <button class="key key--signal" id="btn-grip-open" type="button">Open</button>
+        <button class="key key--signal" id="btn-grip-close" type="button">Close</button>
+      </div>
+      <div class="dial">
+        <label for="speed-grip">Speed</label>
+        <input id="speed-grip" type="range" min="200" max="4000" step="100" value="2000">
+        <output id="speed-grip-out" for="speed-grip">2000</output><span class="unit"></span>
+      </div>
+      <p class="hint" id="gripper-hint"></p>
+    </section>
+
+    <footer class="colophon">
+      Orange keys move the arm. Dragging a slider only previews the pose in orange; nothing moves until you press
+      <em>Move to target</em>.
+    </footer>
+  </aside>
+
+</main>
+
+<noscript><p class="noscript">This control panel needs JavaScript.</p></noscript>
+</body>
+</html>

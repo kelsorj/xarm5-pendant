@@ -1,0 +1,53 @@
+{
+ "units": "m",
+ "source": "xArm5(XF1300).STEP",
+ "links": [
+  "base.glb",
+  "link1.glb",
+  "link2.glb",
+  "link3.glb",
+  "link4.glb",
+  "link5.glb"
+ ],
+ "triangles": {
+  "base": 6166,
+  "link1": 8711,
+  "link2": 32782,
+  "link3": 27068,
+  "link4": 20471,
+  "link5": 8360
+ },
+ "gripper": {
+  "attach": {
+   "xyz": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rpy": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "finger_origin": [
+   0.059,
+   0.0,
+   0.027
+  ],
+  "finger_axis": [
+   0.0,
+   1.0,
+   0.0
+  ],
+  "travel": 0.04,
+  "tcp": [
+   0.1595,
+   0.0,
+   0.0595
+  ],
+  "base": "gripper_base.glb",
+  "left": "gripper_left.glb",
+  "right": "gripper_right.glb"
+ }
+}

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "pendant-sim",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "xarm5.server", "--sim", "--no-browser", "--port", "8765"],
+      "port": 8765
+    },
+    {
+      "name": "pendant-arm",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["-m", "xarm5.server", "--ip", "192.168.0.10", "--no-browser", "--port", "8767"],
+      "port": 8767
+    }
+  ]
+}
